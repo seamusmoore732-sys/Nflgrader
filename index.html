@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>NFL Game Grader</title>
+<style>
+:root{--bg:#f7f7fa;--fg:#14161c;--cd:#fff;--mu:#7a8190;--ac:#2a62d6;--ln:#eceef3;--sh:0 1px 8px #1a213012;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1015;--fg:#eef0f5;--cd:#181b23;--mu:#98a0af;--ln:#272b36;--sh:none;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1015;--fg:#eef0f5;--cd:#181b23;--mu:#98a0af;--ln:#272b36;--sh:none;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,sans-serif;max-width:860px;padding:16px}
+h1{font:700 28px Georgia,serif;margin:6px 0 2px}h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}.mu{color:var(--mu);font-size:13px}
+#tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0;padding-bottom:2px}#tabs button{border:0;background:var(--cd);color:var(--mu);padding:8px 16px;border-radius:99px;box-shadow:var(--sh);white-space:nowrap;font:600 14px inherit;cursor:pointer}#tabs button.on{background:var(--fg);color:var(--bg)}
+.p{display:none}.p.on{display:block}
+.c{background:var(--cd);border-radius:16px;box-shadow:var(--sh);padding:14px;margin:10px 0;position:relative;overflow:hidden}
+input,select,button{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--cd);color:var(--fg)}
+.f{display:flex;gap:8px;flex-wrap:wrap}.f>*{flex:1;min-width:110px}button.go{background:var(--fg);color:var(--bg);border:0;cursor:pointer;margin-top:8px}
+.tb{position:absolute;left:0;right:0;top:0;height:4px}.g{cursor:pointer;padding-top:16px}.r{display:flex;gap:12px;align-items:center}.m{flex:1;min-width:0}
+.bd{width:58px;height:58px;border-radius:50%;border:3px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1.05}.bd small{color:var(--c);font-size:12px}
+.t{font-weight:500;font-size:16px}.t .w{font-weight:800}em{font-size:11px;font-style:normal;background:var(--ln);padding:1px 6px;border-radius:6px}
+.d{display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}.o .d{display:block}
+.ch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ch span{background:var(--ln);border-radius:99px;padding:3px 10px;font-size:12px}
+.k{display:grid;grid-template-columns:96px 1fr 38px;gap:8px;align-items:center;font-size:13px;margin:5px 0}.k b{text-align:right}
+.bar{height:8px;border-radius:5px;background:var(--ln);overflow:hidden}.bar i{display:block;height:100%;border-radius:5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.st .c{margin:0}.st b{display:block;font-size:22px}
+.tr{display:grid;grid-template-columns:1.2fr .6fr 1.4fr 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);cursor:pointer;font-size:14px}
+</style></head><body>
+<h1>NFL Game Grader</h1><div class="mu" id="upd">32 starter games · the full ESPN dataset loads after the first update runs</div><div class="mu">Every game scored out of 10 on stakes, closeness, swings, finish and legacy.</div>
+<div id="tabs"></div>
+<div class="p" id="p-games"><div class="c f"><input id="q" placeholder="Search team or note"><select id="fy"></select><select id="fr"></select><select id="fg"></select><select id="so"><option value="s">Highest score</option><option value="l">Lowest score</option><option value="y">Newest</option><option value="o">Oldest</option><option value="m">Closest margin</option><option value="p">Most points</option></select></div><div id="ls"></div></div>
+<div class="p" id="p-teams"></div><div class="p" id="p-seasons"></div><div class="p" id="p-ins"></div>
+<div class="p" id="p-cmp"><div class="c f"><select id="c1"></select><select id="c2"></select></div><div id="co"></div></div>
+<div class="p" id="p-rub"><div class="c"><h2>Rubric weights</h2><div id="wt"></div><p class="mu">Stakes = round (Super Bowl highest). Closeness = final margin. Swings = biggest deficit the winner overcame (25+ = max). Finish = overtime or decided in the last 2 minutes. Legacy = historic plays and cultural impact. Grades: A+ 9.3, A 8.8, A− 8.4, B+ 8.0, B 7.5, B− 7.0, C+ 6.5, C 6.0, C− 5.5, D 4.5, F below.</p></div>
+<div class="c"><h2>Add a game</h2><div class="f"><input id="ay" type="number" placeholder="Season"><select id="ar"></select><input id="aa" placeholder="Away team"><input id="ah" placeholder="Home team"><input id="as" type="number" placeholder="Away pts"><input id="ahs" type="number" placeholder="Home pts"><input id="ac" type="number" placeholder="Deficit overcome"><input id="al" type="number" placeholder="Legacy 0-10"><select id="ao"><option value="0">No OT</option><option value="1">OT</option></select><select id="af"><option value="0">Not last 2 min</option><option value="1">Decided last 2 min</option></select></div><button class="go" id="add">Add game</button><p class="mu">Saved in this browser. A hosted page can’t reach the ESPN feed, so new games come from this form or a republish.</p></div></div>
+<script>
+const R={SB:["Super Bowl",30],CC:["Conf. Championship",25],DV:["Divisional",20],WC:["Wild Card",15],RG:["Regular Season",8]};
+const N={s:"Stakes",c:"Closeness",w:"Swings",f:"Finish",l:"Legacy"};
+const W={s:30,c:20,w:20,f:15,l:15};
+const TC={BUF:"#2a62d6",MIN:"#7b4bc4",NE:"#c60c30",ATL:"#d02a45",NYG:"#2a4fb5",BAL:"#5b3fc4",SF:"#c8102e",SEA:"#4aa81a",PHI:"#0b8a74",KC:"#e31837",LAR:"#2d5bd6",CIN:"#fb4f14",TB:"#d50a0a",DET:"#0f8bd6",JAX:"#0a8f9e",LAC:"#1a94e0",HOU:"#c0303d",DEN:"#f26a21",DAL:"#5a7fa8",NO:"#c9a65a",GB:"#2f7a50",ARI:"#b02a4e",IND:"#2a6fc0"};
+TC.LV="#8a8f99";TC.WSH="#a02a3c";TC.CHI="#e0592a";TC.CLE="#e0701f";TC.CAR="#0b9bd6";TC.MIA="#0aa6a6";TC.NYJ="#1a8a5c";TC.PIT="#e0a800";TC.TEN="#4a90d9";
+const tc=t=>TC[t]||"#8a91a0";
+const D=[[2022,"RG","BUF","MIN",30,33,1,17,1,10,"Jefferson’s 4th-and-18 catch, 7 lead changes"],
+[2016,"SB","NE","ATL",34,28,1,25,1,10,"Super Bowl LI, down 28–3, first SB overtime"],
+[2011,"SB","NYG","NE",21,17,0,0,1,7,"Super Bowl XLVI, Manningham sideline catch"],
+[2012,"SB","BAL","SF",34,31,0,0,1,7,"Super Bowl XLVII, blackout and goal-line stand"],
+[2014,"SB","SEA","NE",24,28,0,10,1,9,"Super Bowl XLIX, Malcolm Butler interception"],
+[2017,"SB","NE","PHI",33,41,0,0,1,7,"Super Bowl LII, Philly Special shootout"],
+[2018,"SB","LAR","NE",3,13,0,0,0,2,"Super Bowl LIII, lowest-scoring SB ever"],
+[2019,"SB","SF","KC",20,31,0,10,0,6,"Super Bowl LIV, Chiefs rally in Q4"],
+[2020,"SB","KC","TB",9,31,0,0,0,2,"Super Bowl LV, Bucs dominate at home"],
+[2021,"SB","CIN","LAR",20,23,0,4,1,6,"Super Bowl LVI, Donald’s final-drive pressure"],
+[2022,"SB","PHI","KC",35,38,0,10,1,7,"Super Bowl LVII, Mahomes on a bad ankle"],
+[2023,"SB","SF","KC",22,25,1,10,1,8,"Super Bowl LVIII, Mahomes OT drive"],
+[2024,"SB","KC","PHI",22,40,0,0,0,1,"Super Bowl LIX, Eagles blowout"],
+[2021,"DV","BUF","KC",36,42,1,7,1,10,"13 seconds, Allen and Mahomes trade scores"],
+[2013,"WC","IND","KC",45,44,0,28,1,8,"Colts rally from 38–10 down"],
+[2017,"DV","NO","MIN",24,29,0,17,1,10,"Minneapolis Miracle"],
+[2011,"DV","NO","SF",32,36,0,7,1,8,"Vernon Davis, 4 lead changes in Q4"],
+[2012,"DV","BAL","DEN",38,35,1,7,1,9,"Rahim Moore + Flacco bomb, double OT"],
+[2012,"DV","SEA","ATL",28,30,0,1,1,6,"Matt Bryant wins it with 8 seconds left"],
+[2014,"CC","GB","SEA",22,28,1,12,1,9,"Packers blow onside kick lead, Seattle OT"],
+[2015,"DV","GB","ARI",20,26,1,0,1,8,"Rodgers Hail Mary, Fitzgerald OT"],
+[2016,"DV","GB","DAL",34,31,0,8,1,8,"Rodgers sideline throw, Crosby 51-yarder"],
+[2018,"CC","NE","KC",37,31,1,14,1,8,"Pats win OT toss, Chiefs never touch ball"],
+[2018,"CC","LAR","NO",26,23,1,13,1,8,"Missed pass interference, OT"],
+[2021,"DV","LAR","TB",30,27,0,11,1,7,"Stafford rallies from 24–13"],
+[2021,"CC","CIN","KC",27,24,1,18,1,8,"Bengals erase 21–3 deficit"],
+[2023,"WC","LAR","DET",23,24,0,0,1,6,"Lions’ first playoff win in 32 years"],
+[2022,"WC","LAC","JAX",30,31,0,27,1,9,"Jaguars come back from 27–0"],
+[2019,"WC","BUF","HOU",19,22,1,16,1,6,"Texans rally from 16–0 down"],
+[2018,"RG","KC","LAR",51,54,0,10,1,9,"54–51 Monday night shootout"],
+[2013,"RG","DEN","DAL",51,48,0,0,1,6,"Romo late interception, 99 combined points"],
+[2012,"RG","GB","SEA",12,14,0,0,1,8,"Fail Mary"]];
+let LIM=60,G=[],K="nflg-extra";
+try{G=D.concat(JSON.parse(localStorage.getItem(K)||"[]"))}catch(e){G=D.slice()}
+G=G.map(a=>({y:a[0],r:a[1],a:a[2],h:a[3],as:a[4],hs:a[5],ot:a[6],cb:a[7],fin:a[8],lg:a[9],n:a[10]||""}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const pt=g=>({s:R[g.r][1]/30,c:Math.max(0,1-(Math.abs(g.as-g.hs)-1)/14),w:Math.min(1,g.cb/25),f:Math.min(1,(g.ot?.7:0)+(g.fin?.3:0)),l:g.lg/10});
+const sc=g=>{const p=pt(g),t=Object.values(W).reduce((a,b)=>a+b,0)||1;const raw=Object.keys(W).reduce((a,k)=>a+W[k]*p[k],0)/t*100;return Math.min(10,10*Math.pow(raw/92,.6))};
+const GR=[[9.3,"A+"],[8.8,"A"],[8.4,"A−"],[8,"B+"],[7.5,"B"],[7,"B−"],[6.5,"C+"],[6,"C"],[5.5,"C−"],[4.5,"D"],[-1,"F"]];
+const gr=s=>GR.find(x=>s>=x[0])[1];
+const col=l=>({A:"#12a35c",B:"#2f6fdd",C:"#d49a00",D:"#e0701f",F:"#d23a32"}[l[0]]);
+const win=g=>g.hs>g.as?g.h:g.a,mg=g=>Math.abs(g.hs-g.as),lab=g=>g.y+" "+g.a+" @ "+g.h;
+const av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const bar=(v,c)=>`<div class="bar"><i style="width:${Math.min(100,v)}%;background:${c}"></i></div>`;
+const TABS=[["games","Games"],["teams","Teams"],["seasons","Seasons"],["ins","Insights"],["cmp","Compare"],["rub","Rubric"]];
+$("tabs").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+function tab(n){TABS.forEach(t=>{$("p-"+t[0]).classList.toggle("on",t[0]==n)});document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==n))}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+const opts=(h,a)=>`<option value="">${h}</option>`+a.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("");
+$("fy").innerHTML=opts("All seasons",[...new Set(G.map(g=>g.y))].sort((a,b)=>b-a).map(y=>[y,y]));
+$("fr").innerHTML=opts("All rounds",Object.keys(R).map(k=>[k,R[k][0]]));
+$("ar").innerHTML=Object.keys(R).map(k=>`<option value="${k}">${R[k][0]}</option>`).join("");
+$("fg").innerHTML=opts("All grades",["A","B","C","D","F"].map(l=>[l,l]));
+$("wt").innerHTML=Object.keys(W).map(k=>`<div class="k"><span>${N[k]}</span><input type="range" min="0" max="50" value="${W[k]}" data-k="${k}"><b id="w${k}">${W[k]}</b></div>`).join("");
+document.querySelectorAll("[data-k]").forEach(e=>e.oninput=()=>{W[e.dataset.k]=+e.value;$("w"+e.dataset.k).textContent=e.value;render()});
+["q","fy","fr","fg","so"].forEach(i=>$(i).oninput=()=>{LIM=60;render()});
+$("c1").onchange=$("c2").onchange=render;
+$("add").onclick=()=>{const v=i=>$(i).value;if(!v("ay")||!v("aa")||!v("ah")||v("as")===""||v("ahs")==="")return;
+const a=[+v("ay"),v("ar"),v("aa").toUpperCase().slice(0,12),v("ah").toUpperCase().slice(0,12),+v("as"),+v("ahs"),+v("ao"),+v("ac")||0,+v("af"),Math.min(10,Math.max(0,+v("al")||0)),"Added by you"];
+let x=[];try{x=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){}x.push(a);try{localStorage.setItem(K,JSON.stringify(x))}catch(e){}
+G.push({y:a[0],r:a[1],a:a[2],h:a[3],as:a[4],hs:a[5],ot:a[6],cb:a[7],fin:a[8],lg:a[9],n:a[10]});render()};
+const comps=(g,c)=>{const p=pt(g);return Object.keys(W).map(k=>`<div class="k"><span>${N[k]}</span>${bar(p[k]*100,c)}<b>${(p[k]*10).toFixed(1)}</b></div>`).join("")};
+function gc(o){const g=o.g,l=gr(o.s),w=win(g);return`<div class="c g" onclick="this.classList.toggle('o')"><i class="tb" style="background:linear-gradient(90deg,${tc(g.a)},${tc(g.h)})"></i><div class="r"><div class="bd" style="--c:${col(l)}">${o.s.toFixed(1)}<small>${l}</small></div><div class="m"><div class="t"><span class="${g.as>g.hs?"w":""}">${esc(g.a)} ${g.as}</span> <span class="mu">@</span> <span class="${g.hs>g.as?"w":""}">${esc(g.h)} ${g.hs}</span>${g.ot?" <em>OT</em>":""}</div><div class="mu">${g.y} · ${R[g.r][0]} · #${o.k} overall</div></div></div><div class="d"><div class="mu">${esc(g.n)}</div><div class="ch"><span>Winner: ${esc(w)}</span><span>Margin ${mg(g)}</span><span>Total ${g.as+g.hs} pts</span><span>Comeback ${g.cb} pts</span></div>${comps(g,tc(w))}</div></div>`}
+function render(){
+const all=G.map(g=>({g,s:sc(g)}));[...all].sort((a,b)=>b.s-a.s).forEach((o,i)=>o.k=i+1);
+const q=$("q").value.toLowerCase(),fy=$("fy").value,fr=$("fr").value,fg=$("fg").value,so=$("so").value;
+let L=all.filter(o=>(!q||(o.g.a+" "+o.g.h+" "+o.g.n).toLowerCase().includes(q))&&(!fy||o.g.y==fy)&&(!fr||o.g.r==fr)&&(!fg||gr(o.s)[0]==fg));
+L.sort((a,b)=>({s:b.s-a.s,l:a.s-b.s,y:b.g.y-a.g.y||b.s-a.s,o:a.g.y-b.g.y||b.s-a.s,m:mg(a.g)-mg(b.g),p:b.g.as+b.g.hs-a.g.as-a.g.hs}[so]));
+$("ls").innerHTML=`<div class="mu">${L.length} games · avg ${av(L.map(o=>o.s)).toFixed(1)}</div>`+(L.slice(0,LIM).map(gc).join("")||'<div class="c mu">No games match.</div>')+(L.length>LIM?'<button class="go" onclick="LIM+=60;render()">Show more</button>':"");
+const T={};all.forEach(o=>{[o.g.a,o.g.h].forEach(t=>{(T[t]=T[t]||{g:[],w:0}).g.push(o);if(win(o.g)==t)T[t].w++})});
+$("p-teams").innerHTML='<div class="c"><h2>Teams (tap to see games)</h2>'+Object.keys(T).map(t=>({t,n:T[t].g.length,w:T[t].w,a:av(T[t].g.map(o=>o.s))})).sort((x,y)=>y.a-x.a).map(x=>`<div class="tr" onclick="$('q').value='${x.t}';render();tab('games')"><span><i class="dot" style="background:${tc(x.t)}"></i>${esc(x.t)}</span><span class="mu">${x.w}-${x.n-x.w}</span>${bar(x.a*10,tc(x.t))}<b>${x.a.toFixed(1)}</b></div>`).join("")+'</div>';
+const Y={};all.forEach(o=>(Y[o.g.y]=Y[o.g.y]||[]).push(o));
+$("p-seasons").innerHTML='<div class="c"><h2>Seasons</h2>'+Object.keys(Y).sort((a,b)=>b-a).map(y=>{const b=Y[y].reduce((p,c)=>c.s>p.s?c:p);return`<div class="tr" style="grid-template-columns:50px 1.8fr 1fr 44px;cursor:default"><b>${y}</b>${bar(av(Y[y].map(o=>o.s))*10,tc(win(b.g)))}<span class="mu">${esc(b.g.a)}–${esc(b.g.h)}</span><b>${av(Y[y].map(o=>o.s)).toFixed(1)}</b></div>`}).join("")+'</div>';
+const ex=(f,m)=>all.reduce((p,c)=>m*f(c.g)>m*f(p.g)?c:p),rec=(t,o,v)=>`<div class="c"><div class="mu">${t}</div><b>${esc(lab(o.g))}</b><div class="mu">${v}</div></div>`;
+const grp={};all.forEach(o=>{const k=gr(o.s)[0];grp[k]=(grp[k]||0)+1});
+const rg=all.filter(o=>o.g.r=="RG"),ot=all.filter(o=>o.g.ot);
+$("p-ins").innerHTML=`<div class="st"><div class="c"><b>${all.length}</b><span class="mu">games</span></div><div class="c"><b>${av(all.map(o=>o.s)).toFixed(1)}</b><span class="mu">avg score</span></div><div class="c"><b>${ot.length}</b><span class="mu">OT games (avg ${av(ot.map(o=>o.s)).toFixed(1)})</span></div><div class="c"><b>${av(all.map(o=>o.g.as+o.g.hs)).toFixed(0)}</b><span class="mu">avg total pts</span></div></div>
+<div class="c"><h2>Average by round</h2>${Object.keys(R).map(k=>{const a=av(all.filter(o=>o.g.r==k).map(o=>o.s));return`<div class="k"><span>${R[k][0]}</span>${bar(a*10,"#2a62d6")}<b>${a.toFixed(1)}</b></div>`}).join("")}</div>
+<div class="c"><h2>Grade distribution</h2>${["A","B","C","D","F"].map(l=>`<div class="k"><span>${l} range</span>${bar((grp[l]||0)/all.length*100,col(l))}<b>${grp[l]||0}</b></div>`).join("")}</div>
+<h2 style="margin-top:16px">Records</h2><div class="st">${rec("Biggest comeback",ex(g=>g.cb,1),ex(g=>g.cb,1).g.cb+" points")}${rec("Most points",ex(g=>g.as+g.hs,1),ex(g=>g.as+g.hs,1).g.as+ex(g=>g.as+g.hs,1).g.hs+" total")}${rec("Biggest blowout",ex(mg,1),mg(ex(mg,1).g)+" pt margin")}${rec("Best regular season game",rg.reduce((p,c)=>c.s>p.s?c:p),rg.reduce((p,c)=>c.s>p.s?c:p).s.toFixed(1)+" / 10")}${rec("Lowest-graded Super Bowl",all.filter(o=>o.g.r=="SB").reduce((p,c)=>c.s<p.s?c:p),all.filter(o=>o.g.r=="SB").reduce((p,c)=>c.s<p.s?c:p).s.toFixed(1)+" / 10")}</div>`;
+const sel=[...all].sort((a,b)=>b.s-a.s).slice(0,300);const v1=$("c1").value,v2=$("c2").value;
+$("c1").innerHTML=$("c2").innerHTML=sel.map((o,i)=>`<option value="${i}">${esc(lab(o.g))}</option>`).join("");
+$("c1").value=v1||0;$("c2").value=v2||Math.min(1,sel.length-1);
+$("co").innerHTML=[$("c1").value,$("c2").value].map(i=>{const o=sel[i];if(!o)return"";return`<div class="c"><i class="tb" style="background:linear-gradient(90deg,${tc(o.g.a)},${tc(o.g.h)})"></i><div class="t" style="margin-top:6px">${esc(lab(o.g))} · <b>${o.s.toFixed(1)} ${gr(o.s)}</b></div>${comps(o.g,tc(win(o.g)))}</div>`}).join("");
+}
+tab("games");render();
+</script></body></html>
